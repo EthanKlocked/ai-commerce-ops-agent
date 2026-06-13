@@ -8,6 +8,8 @@ dependencies = [
   "fastapi>=0.115,<1.0",
   "uvicorn[standard]>=0.30,<1.0",
   "pydantic>=2.7,<3.0",
+  "langgraph>=0.2,<1.0",
+  "python-dotenv>=1.0,<2.0",
 ]
 
 [project.optional-dependencies]
@@ -18,8 +20,8 @@ dev = [
 mcp = [
   "mcp>=1.2,<2.0",
 ]
-langgraph = [
-  "langgraph>=0.2,<1.0",
+llm = [
+  "langchain-google-genai>=2.0,<3.0",
 ]
 
 [build-system]

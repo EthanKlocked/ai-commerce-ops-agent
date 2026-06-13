@@ -1,6 +1,6 @@
 # AI Commerce Ops Agent
 
-A 1-day interview-prep backend prototype for explaining how an AI-native commerce operations workspace can combine a Central Data Layer, MCP tool boundaries, LangGraph-style workflow orchestration, Neo4j graph relationships, runbook search, and SSE events.
+A backend prototype for explaining how an AI-native commerce operations workspace can combine a Central Data Layer, MCP tool boundaries, real LangGraph workflow orchestration, optional Gemini-backed recommendation writing, Neo4j-shaped graph relationships, runbook search, and SSE events.
 
 This is intentionally not a polished product. It is a compact, runnable demo for discussing AIRS Medical AX Engineer and Enhans Backend Engineer topics.
 
@@ -31,7 +31,7 @@ FastAPI API
   ├─ POST /events/refund-request
   └─ GET /events  # SSE stream
 
-CommerceOpsWorkflow  # LangGraph-style explicit nodes
+CommerceOpsWorkflow  # compatibility wrapper over compiled LangGraph StateGraph
   ├─ classify_intent
   ├─ load_structured_profile
   ├─ query_graph_context
@@ -68,11 +68,11 @@ MCP exposes narrow tools such as customer lookup, refund history, graph search, 
 
 **Interview line:** “MCP is not just a REST endpoint. It is a tool boundary for agent clients, so I can control what operations the model can invoke.”
 
-### LangGraph-style workflow
+### LangGraph workflow
 
-The workflow is explicit and node-based rather than a one-shot chatbot. Each node maps to a step in the decision process and appears in `workflow_trace`.
+The workflow now runs through a compiled LangGraph `StateGraph`. The graph topology is code-defined for readability and testability, while model/provider switches are injected through environment config.
 
-**Interview line:** “I separated intent classification, evidence gathering, graph lookup, runbook retrieval, scoring, recommendation, and logging so the workflow is debuggable.”
+**Interview line:** “I modelled the commerce operation as explicit LangGraph state transitions. Data retrieval and risk scoring stay deterministic, while the recommendation writer can optionally use Gemini over a prepared evidence packet.”
 
 ### Neo4j / graph ontology
 
@@ -89,8 +89,8 @@ SSE is used for server-to-operator operational events. It is simpler than WebSoc
 ## Local setup
 
 ```bash
-uv sync --extra dev
-uv run pytest -q
+uv sync --extra dev --extra llm
+uv run --extra dev --extra llm python -m pytest -q
 uv run uvicorn commerce_ops_agent.api.app:create_app --factory --reload
 ```
 
@@ -123,6 +123,18 @@ Read the SSE event feed:
 ```bash
 curl -N http://127.0.0.1:8000/events
 ```
+
+## Optional Gemini recommendation writer
+
+The default local path remains deterministic. To test Gemini-backed recommendation writing, copy `.env.sample` to `.env`, add `GOOGLE_API_KEY`, and enable the LLM writer:
+
+```bash
+ENABLE_LLM_RECOMMENDATION=true
+MODEL_PROVIDER=gemini
+MODEL_NAME=gemini-1.5-flash
+```
+
+The LLM node receives only the prepared evidence packet from the LangGraph state; it does not query databases or tools directly.
 
 ## Optional MCP server
 
@@ -168,5 +180,5 @@ The app currently uses deterministic local repositories. Production adapters wou
 - Data is deterministic local fixture data, not persistent PostgreSQL rows.
 - Neo4j is represented by an in-memory graph repository plus Cypher seed artifact.
 - Runbook search uses keyword scoring, not embeddings.
-- Workflow is LangGraph-style Python code; wrapping in actual LangGraph is a next step.
+- Gemini recommendation writing is optional; the default path is deterministic for local tests.
 - MCP SDK is optional; tool functions are implemented and tested without requiring a live MCP client.

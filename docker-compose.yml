@@ -2,9 +2,9 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: commerce_dev_only
-      POSTGRES_DB: commerce_ops
+      POSTGRES_USER: ${POSTGRES_USER:-commerce}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-commerce_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-commerce_ops}
     ports:
       - "5432:5432"
     volumes:
@@ -13,7 +13,7 @@ services:
   neo4j:
     image: neo4j:5-community
     environment:
-      NEO4J_AUTH: neo4j/commerce_dev_only
+      NEO4J_AUTH: ${NEO4J_AUTH:-neo4j/commerce_dev_only}
     ports:
       - "7474:7474"
       - "7687:7687"

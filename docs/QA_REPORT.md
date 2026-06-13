@@ -2,29 +2,30 @@
 
 ## Scope Verified
 
-This QA pass covers the 1-day MVP implementation for the AI Commerce Ops Agent prototype.
+This QA pass covers the LangGraph/Gemini recommendation-writer upgrade for the AI Commerce Ops Agent prototype.
 
 ## Automated Tests
 
 Command:
 
 ```bash
-uv run --extra dev pytest -q
+uv run --extra dev --extra llm python -m pytest -q
 ```
 
 Result:
 
 ```text
-10 passed, 1 warning in 0.17s
+14 passed, 2 warnings in 0.17s
 ```
 
-Warning observed:
+Warnings observed:
 
 ```text
+LangChainPendingDeprecationWarning from langgraph cache serialization defaults.
 StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
 ```
 
-This warning is from the FastAPI/Starlette test dependency path and does not block the MVP demo.
+These warnings come from dependency internals and do not block the demo.
 
 ## Smoke Check
 
@@ -55,7 +56,7 @@ classify_intent,load_structured_profile,query_graph_context,search_runbooks,scor
   - `docs/QA_REPORT.md`
 - `POST /agent/analyze-customer` is covered by `tests/test_api.py`.
 - Analyze response fields are covered by `tests/test_api.py` and `tests/test_agent_workflow.py`.
-- Workflow trace node order is covered by `tests/test_agent_workflow.py`.
+- LangGraph workflow shape, config defaults, compatibility wrapper logging, and LLM writer prompt behavior are covered by `tests/test_langgraph_workflow.py`.
 - `POST /events/refund-request` is covered by `tests/test_api.py`.
 - SSE formatting id/event/retry/data is covered by `tests/test_api.py`.
 - MCP tool functions are covered by `tests/test_mcp_tools.py`.
@@ -67,5 +68,5 @@ classify_intent,load_structured_profile,query_graph_context,search_runbooks,scor
 
 - PostgreSQL and Neo4j are represented by local repository boundaries and schema/Cypher artifacts; production adapters are not implemented in this MVP.
 - Runbook search uses deterministic keyword scoring rather than embeddings.
-- LangGraph is represented as explicit node-based Python workflow; actual `langgraph` package integration is deferred.
+- Gemini recommendation writing is optional and requires a local `GOOGLE_API_KEY`; tests use a fake model and do not call a live model.
 - MCP server requires optional `mcp` dependency, but tool functions are implemented and tested directly.

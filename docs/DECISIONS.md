@@ -28,11 +28,11 @@ The required test suite uses an in-memory graph repository, while `infra/neo4j/s
 
 **Why:** This keeps local tests fast while preserving the interview explanation for graph ontology modeling.
 
-## D5 — LangGraph-style workflow with optional dependency
+## D5 — Code-defined LangGraph workflow with optional Gemini writer
 
-The MVP implements explicit nodes in Python. The nodes are intentionally named so they map directly to LangGraph nodes. A future pass can wrap them in actual LangGraph `StateGraph` if time allows.
+The workflow now runs through a compiled LangGraph `StateGraph`. The graph topology is code-defined through a factory, and runtime switches such as provider, model name, temperature, graph backend, and LLM enablement are injected via environment config.
 
-**Why:** The interview signal is understanding orchestration, state, observability, and tool routing. The code should not become blocked by optional package availability.
+**Why:** This keeps the decision path explicit enough for backend debugging while allowing Gemini to write the final operator-facing recommendation from a prepared evidence packet. The default path stays deterministic when no API key is present.
 
 ## D6 — SSE before WebSocket
 

@@ -88,6 +88,39 @@ SSE is used for server-to-operator operational events. It is simpler than WebSoc
 
 ## Local setup
 
+### Option A — Docker Compose, recommended
+
+This path packages the API server and databases together for a reproducible demo/runtime shape:
+
+```bash
+cp .env.example .env
+# Optional: edit .env only if you want to override demo DB passwords or add GOOGLE_API_KEY.
+docker compose up --build
+```
+
+Then open:
+
+```bash
+curl -s http://127.0.0.1:8000/health
+```
+
+Compose starts:
+
+- `api`: FastAPI app on `http://127.0.0.1:8000`
+- `postgres`: PostgreSQL on `localhost:5432`, with `infra/postgres/schema.sql` mounted for initialization
+- `neo4j`: Neo4j browser on `http://127.0.0.1:7474`, Bolt on `localhost:7687`
+
+Inside the composed network, the API reaches databases through service names:
+
+```env
+POSTGRES_HOST=postgres
+NEO4J_URI=bolt://neo4j:7687
+```
+
+The current application still defaults to deterministic in-memory repositories for interview-safe demos. The database containers and env contract are included so real PostgreSQL/Neo4j adapters can plug in behind the existing repository interfaces.
+
+### Option B — local Python runtime
+
 ```bash
 uv sync --extra dev --extra llm
 uv run --extra dev --extra llm python -m pytest -q
@@ -99,6 +132,7 @@ Then open:
 ```bash
 curl -s http://127.0.0.1:8000/health
 ```
+
 
 ## Demo commands
 
@@ -145,21 +179,18 @@ uv sync --extra mcp
 uv run python -m commerce_ops_agent.mcp_server
 ```
 
-## Optional PostgreSQL / Neo4j artifacts
+## Optional PostgreSQL / Neo4j adapters
 
-The MVP test suite does not require external DBs, but schema artifacts are included for interview explanation:
+The composed runtime includes PostgreSQL and Neo4j containers so the deployment package has stable service boundaries:
 
 - `infra/postgres/schema.sql`
 - `infra/neo4j/seed.cypher`
 - `docker-compose.yml`
+- `.env.example`
 
-Start services for exploration:
+No external database account is required for the default local demo. `docker compose up --build` starts local database containers with demo credentials from `.env.example` or compose defaults.
 
-```bash
-docker compose up -d
-```
-
-The app currently uses deterministic local repositories. Production adapters would plug in behind the same repository interfaces.
+The app currently uses deterministic local repositories. Production adapters would plug in behind the same repository interfaces and should receive real credentials through deployment-managed environment variables or secrets, not committed files.
 
 ## AIRS Medical AX Engineer talking points
 

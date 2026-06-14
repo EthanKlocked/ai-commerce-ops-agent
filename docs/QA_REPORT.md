@@ -2,7 +2,7 @@
 
 ## Scope Verified
 
-This QA pass covers the LangGraph/Gemini recommendation-writer upgrade for the AI Commerce Ops Agent prototype.
+This QA pass covers the LangGraph/Gemini recommendation-writer upgrade and container-first Docker Compose packaging for the AI Commerce Ops Agent prototype.
 
 ## Automated Tests
 
@@ -15,7 +15,7 @@ uv run --extra dev --extra llm python -m pytest -q
 Result:
 
 ```text
-14 passed, 2 warnings in 0.17s
+14 passed, 2 warnings in 0.20s
 ```
 
 Warnings observed:
@@ -45,6 +45,61 @@ manual_review_before_refund
 classify_intent,load_structured_profile,query_graph_context,search_runbooks,score_risk,create_recommendation,log_agent_usage
 ```
 
+## Container Compose Check
+
+Commands:
+
+```bash
+docker-compose config
+docker-compose build api
+docker-compose up -d
+```
+
+Result:
+
+```text
+docker-compose config ok
+api image built successfully
+api/postgres/neo4j containers started; api and postgres reported healthy
+```
+
+Composed-stack smoke check:
+
+```bash
+python - <<'PY'
+import json, urllib.request
+print(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).read().decode())
+req=urllib.request.Request(
+    'http://127.0.0.1:8000/agent/analyze-customer',
+    data=json.dumps({
+        'customer_id': 'C-1003',
+        'query': 'Customer C-1003 requested another refund. Check risk and suggest next action.',
+    }).encode(),
+    headers={'content-type': 'application/json'},
+    method='POST',
+)
+resp=json.loads(urllib.request.urlopen(req, timeout=10).read())
+print(resp['recommendation']['next_action'])
+print(resp['workflow_trace'])
+PY
+```
+
+Observed output:
+
+```text
+{"status":"ok"}
+manual_review_before_refund
+['classify_intent', 'load_structured_profile', 'query_graph_context', 'search_runbooks', 'score_risk', 'create_recommendation', 'log_agent_usage']
+```
+
+Cleanup command run after verification:
+
+```bash
+docker-compose down
+```
+
+Note: this local machine has the legacy `docker-compose` command available; README documents the modern `docker compose` command, which is the expected path on current Docker Desktop installs.
+
 ## Acceptance Criteria Evidence
 
 - Docs exist:
@@ -55,6 +110,8 @@ classify_intent,load_structured_profile,query_graph_context,search_runbooks,scor
   - `README.md`
   - `docs/QA_REPORT.md`
 - `POST /agent/analyze-customer` is covered by `tests/test_api.py`.
+- Compose packaging is verified with `Dockerfile`, `.dockerignore`, `docker-compose.yml`, and `.env.example`.
+- Compose runtime includes `api`, `postgres`, and `neo4j` services; API health and analyze flow were smoke-checked from the composed stack.
 - Analyze response fields are covered by `tests/test_api.py` and `tests/test_agent_workflow.py`.
 - LangGraph workflow shape, config defaults, compatibility wrapper logging, and LLM writer prompt behavior are covered by `tests/test_langgraph_workflow.py`.
 - `POST /events/refund-request` is covered by `tests/test_api.py`.

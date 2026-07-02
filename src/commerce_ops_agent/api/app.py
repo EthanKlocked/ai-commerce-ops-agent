@@ -1,11 +1,12 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import PlainTextResponse
 
 from commerce_ops_agent.agent.workflow import build_demo_workflow
 from commerce_ops_agent.events.bus import EventBus
+from commerce_ops_agent.data.errors import CustomerNotFoundError
 
 from .schemas import AnalyzeCustomerRequest, RefundRequestEvent
 
@@ -21,12 +22,18 @@ def create_app() -> FastAPI:
 
     @app.post("/agent/analyze-customer")
     def analyze_customer(payload: AnalyzeCustomerRequest):
-        return workflow.analyze_customer(customer_id=payload.customer_id, query=payload.query)
+        try:
+            return workflow.analyze_customer(customer_id=payload.customer_id, query=payload.query)
+        except CustomerNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="Customer not found") from exc
 
     @app.post("/events/refund-request")
     def refund_request(payload: RefundRequestEvent):
         query = f"Customer {payload.customer_id} requested another refund for order {payload.order_id}: {payload.reason}"
-        result = workflow.analyze_customer(customer_id=payload.customer_id, query=query)
+        try:
+            result = workflow.analyze_customer(customer_id=payload.customer_id, query=query)
+        except CustomerNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="Customer not found") from exc
         event = bus.publish(
             "refund_request",
             {

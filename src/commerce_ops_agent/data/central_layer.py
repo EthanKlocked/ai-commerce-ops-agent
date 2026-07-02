@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from commerce_ops_agent.domain.models import CustomerContext
+from commerce_ops_agent.data.errors import CustomerNotFoundError
 
 from .graph_repository import GraphRepository, build_demo_graph_repository
 from .runbook_repository import RunbookRepository, build_demo_runbook_repository
@@ -19,8 +20,14 @@ class CommerceRepository:
         self.refunds = refunds
         self.tickets = tickets
 
+    def customer_exists(self, customer_id: str) -> bool:
+        return any(customer["id"] == customer_id for customer in self.customers)
+
     def get_customer_profile(self, customer_id: str) -> dict[str, Any]:
-        return next(customer for customer in self.customers if customer["id"] == customer_id)
+        for customer in self.customers:
+            if customer["id"] == customer_id:
+                return dict(customer)
+        raise CustomerNotFoundError(customer_id)
 
     def search_orders(self, customer_id: str) -> list[dict[str, Any]]:
         orders = [dict(order) for order in self.orders if order["customer_id"] == customer_id]

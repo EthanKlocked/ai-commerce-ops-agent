@@ -56,3 +56,28 @@ def test_sse_format_includes_id_event_retry_and_json_data():
     assert "retry: 1500" in message
     assert 'data: {"customer_id":"C-1003"}' in message
     assert message.endswith("\n\n")
+
+
+
+def test_analyze_customer_unknown_customer_returns_404_json():
+    client = TestClient(create_app())
+
+    response = client.post(
+        "/agent/analyze-customer",
+        json={"customer_id": "C-DOES-NOT-EXIST", "query": "refund risk"},
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Customer not found"}
+
+
+def test_refund_event_unknown_customer_returns_404_json():
+    client = TestClient(create_app())
+
+    response = client.post(
+        "/events/refund-request",
+        json={"customer_id": "C-DOES-NOT-EXIST", "order_id": "O-404", "reason": "damaged item"},
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Customer not found"}

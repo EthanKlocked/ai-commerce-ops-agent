@@ -45,3 +45,11 @@ Use SSE for refund-request event feed.
 MCP exposes task-level tools such as `get_customer_profile`, `query_related_graph`, and `search_runbook`.
 
 **Why:** MCP is used as a safety and integration boundary. It is not just “another REST API”; it gives agent clients a tool contract.
+
+## D8 — Container-first local and deploy packaging
+
+Package both the API server and Neo4j with Docker Compose rather than containerizing Neo4j alone.
+
+**Why:** `docker compose up --build` should provide a reproducible local demo path, while the same API container image becomes a stable deployment unit. This reduces host Python/Node/runtime drift and makes reviewer/interviewer execution easier.
+
+**Implementation note:** Keep secrets out of the repository. Provide `.env.example`; use compose service networking (`bolt://neo4j:7687`) for API-to-Neo4j connectivity inside containers.

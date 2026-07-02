@@ -24,3 +24,17 @@ def test_risk_signals_flag_repeated_refunds_and_open_tickets():
     assert context.risk_signals["refund_count"] >= 2
     assert context.risk_signals["unresolved_ticket_count"] >= 1
     assert context.risk_signals["risk_level"] == "high"
+
+
+def test_unknown_customer_profile_raises_domain_error():
+    from commerce_ops_agent.data.central_layer import build_demo_commerce_repository
+    from commerce_ops_agent.data.errors import CustomerNotFoundError
+
+    repo = build_demo_commerce_repository()
+
+    try:
+        repo.get_customer_profile("C-DOES-NOT-EXIST")
+    except CustomerNotFoundError as exc:
+        assert exc.customer_id == "C-DOES-NOT-EXIST"
+    else:
+        raise AssertionError("Expected CustomerNotFoundError")

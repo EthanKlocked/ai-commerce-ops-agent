@@ -90,12 +90,14 @@ SSE is used for server-to-operator operational events. It is simpler than WebSoc
 
 ### Option A — Docker Compose, recommended
 
-This path packages the API server and databases together for a reproducible demo/runtime shape:
+This path packages the API server and databases together for a reproducible demo/runtime shape. Prefer Docker Compose v2 (`docker compose`); legacy `docker-compose` can be used as a fallback on older local installs:
 
 ```bash
 cp .env.example .env
 # Optional: edit .env only if you want to override demo DB passwords or add GOOGLE_API_KEY.
 docker compose up --build
+# If your Docker install still exposes only the legacy plugin binary:
+# docker-compose up --build
 ```
 
 Then open:
